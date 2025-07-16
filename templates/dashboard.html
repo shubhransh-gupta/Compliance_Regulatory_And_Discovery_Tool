@@ -1,0 +1,699 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Regulatory Monitor{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card glass shadow-glass p-4 fade-in">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="display-6 fw-bold text-gradient">Regulatory Dashboard</h1>
+                        <p class="text-muted mb-0">Monitor and track regulatory circulars in real-time</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-outline-primary me-2" id="refreshBtn">
+                            <i class="fas fa-sync-alt me-1"></i>Refresh
+                        </button>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#filterModal">
+                            <i class="fas fa-filter me-1"></i>Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Circulars</h6>
+                            <h3 class="mb-0" id="totalCirculars">{{ circulars|length }}</h3>
+                        </div>
+                        <div class="align-self-center float">
+                            <i class="fas fa-file-alt fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">High Priority</h6>
+                            <h3 class="mb-0" id="highPriority">0</h3>
+                        </div>
+                        <div class="align-self-center float">
+                            <i class="fas fa-exclamation-triangle fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Pending Review</h6>
+                            <h3 class="mb-0" id="pendingReview">0</h3>
+                        </div>
+                        <div class="align-self-center float">
+                            <i class="fas fa-clock fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white stats-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Completed</h6>
+                            <h3 class="mb-0" id="completed">0</h3>
+                        </div>
+                        <div class="align-self-center float">
+                            <i class="fas fa-check-circle fa-2x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Circulars Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card glass shadow-glass fade-in">
+                <div class="card-header bg-transparent">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0 text-gradient">
+                            <i class="fas fa-list me-2"></i>Recent Circulars
+                        </h5>
+                        <button class="btn btn-sm btn-outline-primary" id="refreshBtn" onclick="refreshCirculars()">
+                            <i class="fas fa-sync-alt me-1"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive table-container">
+                        <table class="table table-hover mb-0" id="circularsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Source</th>
+                                    <th>Title</th>
+                                    <th>Severity</th>
+                                    <th>Risk Factor</th>
+                                    <th>Affected Lines</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for circular in circulars %}
+                                <tr data-circular-id="{{ circular[0] }}">
+                                    <td>
+                                        <small class="text-muted">{{ circular[4] or 'N/A' }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if circular[2] == 'SEBI' %}primary{% elif circular[2] == 'NPCI' %}success{% else %}info{% endif %}">
+                                            {{ circular[2] }}
+                                        </span>
+                                    </td>
+                                    <td style="max-width: 300px;">
+                                        <div class="circular-title">
+                                            <strong class="d-block" style="line-height: 1.3; word-wrap: break-word;">
+                                                {{ circular[1][:100] }}{% if circular[1]|length > 100 %}...{% endif %}
+                                            </strong>
+                                            {% if circular[3] %}
+                                            <a href="{{ circular[3] }}" target="_blank" class="text-decoration-none small mt-1 d-inline-block">
+                                                <i class="fas fa-external-link-alt me-1"></i>View Original
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td style="width: 100px;">
+                                        <span class="badge bg-{% if circular[6] == 'High' %}danger{% elif circular[6] == 'Medium' %}warning{% else %}success{% endif %} d-block text-center" style="white-space: normal; line-height: 1.2;">
+                                            {{ circular[6] or 'Low' }}
+                                        </span>
+                                    </td>
+                                    <td style="width: 100px;">
+                                        <span class="badge bg-{% if circular[7] == 'High' %}danger{% elif circular[7] == 'Medium' %}warning{% else %}success{% endif %} d-block text-center" style="white-space: normal; line-height: 1.2;">
+                                            {{ circular[7] or 'Low' }}
+                                        </span>
+                                    </td>
+                                    <td style="width: 150px; max-width: 150px;">
+                                        <small class="text-muted" style="word-wrap: break-word; line-height: 1.3; display: block; overflow: hidden; text-overflow: ellipsis;">
+                                            {{ circular[8] or 'All' }}
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <select class="form-select form-select-sm status-select" data-circular-id="{{ circular[0] }}">
+                                            <option value="new" {% if circular[9] == 'new' %}selected{% endif %}>New</option>
+                                            <option value="reviewing" {% if circular[9] == 'reviewing' %}selected{% endif %}>Reviewing</option>
+                                            <option value="in_progress" {% if circular[9] == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                            <option value="completed" {% if circular[9] == 'completed' %}selected{% endif %}>Completed</option>
+                                            <option value="not_applicable" {% if circular[9] == 'not_applicable' %}selected{% endif %}>Not Applicable</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button class="btn btn-sm btn-outline-primary" 
+                                                    data-bs-toggle="collapse" 
+                                                    data-bs-target="#summary-{{ circular[0] }}">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            {% if circular[3] %}
+                                            <a href="{{ circular[3] }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="collapse" id="summary-{{ circular[0] }}">
+                                    <td colspan="8">
+                                        <div class="p-3 bg-light">
+                                            <div class="row">
+                                                <div class="col-md-12">
+                                                    <h5 class="border-bottom pb-2 mb-3">Analysis Report</h5>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <h6 class="text-primary"><i class="fas fa-file-alt me-2"></i>Circular Details</h6>
+                                                        <div class="table-responsive">
+                                                            <table class="table table-sm table-bordered">
+                                                                <tbody>
+                                                                    <tr>
+                                                                        <th style="width: 30%">Title</th>
+                                                                        <td>{{ circular[1] }}</td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <th>Regulator</th>
+                                                                        <td>{{ circular[2] }}</td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <th>Publication Date</th>
+                                                                        <td>{{ circular[4] or 'N/A' }}</td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <th>Effective Date</th>
+                                                                        <td>{{ circular[11] or 'Immediate' }}</td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <h6 class="text-primary"><i class="fas fa-exclamation-triangle me-2"></i>Risk Assessment</h6>
+                                                        <div class="table-responsive">
+                                                            <table class="table table-sm table-bordered">
+                                                                <tbody>
+                                                                    <tr>
+                                                                        <th style="width: 30%">Overall Risk</th>
+                                                                        <td>
+                                                                            <span class="badge bg-{% if circular[8] == 'High' %}danger{% elif circular[8] == 'Medium' %}warning{% else %}success{% endif %} d-inline-block {% if circular[8] == 'High' %}text-white fw-bold{% endif %}">
+                                                                                {{ circular[8] or 'Low' }}
+                                                                            </span>
+                                                                        </td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <th>Monetary Impact</th>
+                                                                        <td>
+                                                                            <span class="badge bg-{% if circular[7] == 'High' %}danger{% elif circular[7] == 'Medium' %}warning{% else %}success{% endif %} d-inline-block {% if circular[7] == 'High' %}text-white fw-bold{% endif %}">
+                                                                                {{ circular[7] or 'Low' }}
+                                                                            </span>
+                                                                        </td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <th>Urgency</th>
+                                                                        <td>
+                                                                            <span class="badge bg-{% if circular[6] == 'High' %}danger{% elif circular[6] == 'Medium' %}warning{% else %}success{% endif %} d-inline-block {% if circular[6] == 'High' %}text-white fw-bold{% endif %}">
+                                                                                {{ circular[6] or 'Low' }}
+                                                                            </span>
+                                                                        </td>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <th>Affected Areas</th>
+                                                                        <td>{{ circular[10] or 'All Business Lines' }}</td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            {% if circular[6] %}
+                                            <div class="row">
+                                                <div class="col-md-12">
+                                                    <div class="mb-3">
+                                                        <h6 class="text-primary"><i class="fas fa-info-circle me-2"></i>Summary</h6>
+                                                        <div class="mt-2 p-3 bg-white rounded border severity-box" style="white-space: pre-line; line-height: 1.5; font-size: 0.95em; max-height: 200px; max-width: 200px; overflow: hidden;">
+                                                            {{ circular[6]|replace('•', '<br>•')|safe|truncate(200) }}
+                                                            {% if circular[6]|length > 200 %}
+                                                            <div class="text-center mt-2">
+                                                                <a href="/circular/{{ circular[0] }}" class="btn btn-sm btn-primary">Read More</a>
+                                                            </div>
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                            <div class="row mt-3">
+                                                <div class="col-md-12">
+                                                    <h6 class="text-primary"><i class="fas fa-tasks me-2"></i>Action Items</h6>
+                                                    <div class="table-responsive">
+                                                        <table class="table table-sm table-bordered">
+                                                            <thead class="table-light">
+                                                                <tr>
+                                                                    <th style="width: 40%">Description</th>
+                                                                    <th style="width: 15%">Owner</th>
+                                                                    <th style="width: 15%">Timeline</th>
+                                                                    <th style="width: 15%">Risk</th>
+                                                                    <th style="width: 15%">Status</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {% if circular[7] %}
+                                                                    {% set actions = circular[7].split('•') if '•' in circular[7] else [circular[7]] %}
+                                                                    {% for action in actions if action.strip() %}
+                                                                    <tr>
+                                                                        <td>{{ action.strip() }}</td>
+                                                                        <td>
+                                                                            <select class="form-select form-select-sm action-owner">
+                                                                                <option value="">Assign...</option>
+                                                                                <option value="Legal">Legal</option>
+                                                                                <option value="Compliance">Compliance</option>
+                                                                                <option value="Product">Product</option>
+                                                                                <option value="Technology">Technology</option>
+                                                                                <option value="Operations">Operations</option>
+                                                                                <option value="Risk">Risk</option>
+                                                                            </select>
+                                                                        </td>
+                                                                        <td>
+                                                                            <input type="date" class="form-control form-control-sm action-deadline">
+                                                                        </td>
+                                                                        <td>
+                                                                            <select class="form-select form-select-sm action-risk">
+                                                                                <option value="Low">Low</option>
+                                                                                <option value="Medium">Medium</option>
+                                                                                <option value="High">High</option>
+                                                                            </select>
+                                                                        </td>
+                                                                        <td>
+                                                                            <select class="form-select form-select-sm action-status">
+                                                                                <option value="Pending">Pending</option>
+                                                                                <option value="In Progress">In Progress</option>
+                                                                                <option value="Completed">Completed</option>
+                                                                            </select>
+                                                                        </td>
+                                                                    </tr>
+                                                                    {% endfor %}
+                                                                {% else %}
+                                                                <tr>
+                                                                    <td colspan="5" class="text-center text-muted">No action items identified</td>
+                                                                </tr>
+                                                                {% endif %}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-primary mt-2">
+                                                        <i class="fas fa-plus me-1"></i>Add Action Item
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            {% if circular[5] and circular[5]|length > 100 %}
+                                            <div class="row mt-3">
+                                                <div class="col-md-12">
+                                                    <h6 class="text-primary"><i class="fas fa-file-alt me-2"></i>Original Content</h6>
+                                                    <div class="mt-2 p-2 bg-white rounded border small text-muted" style="max-height: 120px; overflow-y: auto; line-height: 1.4;">
+                                                        {{ circular[5][:400] }}{% if circular[5]|length > 400 %}...
+                                                        <button type="button" class="btn btn-sm btn-link" data-bs-toggle="modal" data-bs-target="#contentModal-{{ circular[0] }}">
+                                                            Read More
+                                                        </button>{% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Content Modal -->
+                                            <div class="modal fade" id="contentModal-{{ circular[0] }}" tabindex="-1" aria-labelledby="contentModalLabel-{{ circular[0] }}" aria-hidden="true">
+                                                <div class="modal-dialog modal-lg">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title" id="contentModalLabel-{{ circular[0] }}">{{ circular[1] }}</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <div style="white-space: pre-line; line-height: 1.5;">
+                                                                {{ circular[5] }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                            <div class="row">
+                                                <div class="col-md-4">
+                                                    <strong>Impact Assessment:</strong>
+                                                    <ul class="list-unstyled small">
+                                                        <li><i class="fas fa-circle text-danger me-1"></i>Compliance Required</li>
+                                                        <li><i class="fas fa-circle text-warning me-1"></i>Process Changes</li>
+                                                        <li><i class="fas fa-circle text-info me-1"></i>Documentation Update</li>
+                                                    </ul>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <strong>Recommended Actions:</strong>
+                                                    <ul class="list-unstyled small">
+                                                        <li>1. Review current processes</li>
+                                                        <li>2. Assess compliance gaps</li>
+                                                        <li>3. Update procedures</li>
+                                                        <li>4. Train relevant teams</li>
+                                                    </ul>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <strong>Timeline:</strong>
+                                                    <ul class="list-unstyled small">
+                                                        <li><i class="fas fa-clock me-1"></i>Immediate: Review</li>
+                                                        <li><i class="fas fa-clock me-1"></i>7 days: Assessment</li>
+                                                        <li><i class="fas fa-clock me-1"></i>30 days: Implementation</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination Controls -->
+                    <div class="card-footer bg-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <small class="text-muted">
+                                    Showing {{ ((page-1) * 10) + 1 }} to {{ ((page-1) * 10) + circulars|length }} of {{ total_count }} circulars
+                                </small>
+                            </div>
+                            <nav aria-label="Circulars pagination">
+                                <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center">
+                                    {% if has_prev %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('dashboard', page=page-1) }}">
+                                            <i class="fas fa-chevron-left"></i> Prev
+                                        </a>
+                                    </li>
+                                    {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">
+                                            <i class="fas fa-chevron-left"></i> Prev
+                                        </span>
+                                    </li>
+                                    {% endif %}
+                                    
+                                    <!-- Simplified pagination: show only current page and immediate neighbors -->
+                                    {% if page > 2 %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('dashboard', page=1) }}">1</a>
+                                    </li>
+                                    {% endif %}
+                                    
+                                    {% if page > 3 %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                    {% endif %}
+                                    
+                                    {% if page > 1 %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('dashboard', page=page-1) }}">{{ page-1 }}</a>
+                                    </li>
+                                    {% endif %}
+                                    
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ page }}</span>
+                                    </li>
+                                    
+                                    {% if page < total_pages %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('dashboard', page=page+1) }}">{{ page+1 }}</a>
+                                    </li>
+                                    {% endif %}
+                                    
+                                    {% if page < total_pages - 2 %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                    {% endif %}
+                                    
+                                    {% if page < total_pages - 1 %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('dashboard', page=total_pages) }}">{{ total_pages }}</a>
+                                    </li>
+                                    {% endif %}
+                                    
+                                    {% if has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('dashboard', page=page+1) }}">
+                                            Next <i class="fas fa-chevron-right"></i>
+                                        </a>
+                                    </li>
+                                    {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">
+                                            Next <i class="fas fa-chevron-right"></i>
+                                        </span>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Modal -->
+<div class="modal fade" id="filterModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h5 class="modal-title text-gradient">Filter Circulars</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="filterForm" class="fade-in">
+                    <div class="mb-3">
+                        <label class="form-label">Source</label>
+                        <div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="sebi" value="SEBI" checked>
+                                <label class="form-check-label" for="sebi">SEBI</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="rbi" value="RBI" checked>
+                                <label class="form-check-label" for="rbi">RBI</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Severity</label>
+                        <select class="form-select" id="severityFilter">
+                            <option value="">All Severities</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="statusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="new">New</option>
+                            <option value="reviewing">Reviewing</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="not_applicable">Not Applicable</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Date Range</label>
+                        <div class="row">
+                            <div class="col-6">
+                                <input type="date" class="form-control" id="dateFrom">
+                            </div>
+                            <div class="col-6">
+                                <input type="date" class="form-control" id="dateTo">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>Close
+                </button>
+                <button type="button" class="btn btn-primary" id="applyFilters">
+                    <i class="fas fa-check me-1"></i>Apply Filters
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Status change handling
+    document.querySelectorAll('.status-select').forEach(select => {
+        select.addEventListener('change', function() {
+            const circularId = this.dataset.circularId;
+            const status = this.value;
+            
+            fetch('/api/update_circular_status', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    circular_id: circularId,
+                    status: status
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateStats();
+                } else {
+                    alert('Error updating status');
+                }
+            });
+        });
+    });
+    
+    // Refresh button
+    document.getElementById('refreshBtn').addEventListener('click', function() {
+        location.reload();
+    });
+    
+    // Update stats
+    function updateStats() {
+        const rows = document.querySelectorAll('#circularsTable tbody tr:not(.collapse)');
+        let highPriority = 0;
+        let pendingReview = 0;
+        let completed = 0;
+        
+        rows.forEach(row => {
+            const severity = row.querySelector('td:nth-child(4) .badge').textContent.trim();
+            const status = row.querySelector('.status-select').value;
+            
+            if (severity === 'High') highPriority++;
+            if (status === 'new' || status === 'reviewing') pendingReview++;
+            if (status === 'completed') completed++;
+        });
+        
+        document.getElementById('highPriority').textContent = highPriority;
+        document.getElementById('pendingReview').textContent = pendingReview;
+        document.getElementById('completed').textContent = completed;
+    }
+    
+    // Initial stats update
+    updateStats();
+    
+    // Filter functionality
+    document.getElementById('applyFilters').addEventListener('click', function() {
+        // This would implement client-side filtering
+        // For now, just close the modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('filterModal'));
+        modal.hide();
+    });
+});
+
+// Refresh circulars function
+function refreshCirculars() {
+    const refreshBtn = document.getElementById('refreshBtn');
+    const originalText = refreshBtn.innerHTML;
+    
+    // Show loading state
+    refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Refreshing...';
+    refreshBtn.disabled = true;
+    
+    fetch('/api/refresh_circulars', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show success message
+            showNotification('Circulars refreshed successfully!', 'success');
+            // Reload the page to show new data
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+        } else {
+            showNotification('Error refreshing circulars: ' + data.message, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Error refreshing circulars', 'error');
+    })
+    .finally(() => {
+        // Restore button state
+        refreshBtn.innerHTML = originalText;
+        refreshBtn.disabled = false;
+    });
+}
+
+// Show notification function
+function showNotification(message, type) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const notification = document.createElement('div');
+    notification.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    notification.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Regulatory Monitor - Home{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Neumorphic Design CSS */
+    :root {
+        --primary-bg: #ecf0f3;
+        --card-bg: #f0f4f8;
+        --shadow-light: rgba(255, 255, 255, 0.8);
+        --shadow-dark: rgba(185, 185, 185, 0.5);
+        --primary-color: #4e73df;
+        --success-color: #1cc88a;
+        --warning-color: #f6c23e;
+        --danger-color: #e74a3b;
+        --text-primary: #5a5c69;
+        --text-secondary: #858796;
+    }
+    
+    body {
+        background-color: var(--primary-bg);
+        color: var(--text-primary);
+    }
+    
+    .neu-card {
+        background: var(--card-bg);
+        border-radius: 15px;
+        box-shadow: 8px 8px 15px var(--shadow-dark), -8px -8px 15px var(--shadow-light);
+        border: none;
+        transition: transform 0.3s ease;
+    }
+    
+    .neu-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .neu-btn {
+        border-radius: 10px;
+        box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+        border: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    
+    .neu-btn:hover {
+        transform: translateY(-2px);
+    }
+    
+    .neu-btn-primary {
+        background: var(--primary-color);
+        color: white;
+    }
+    
+    .neu-btn-light {
+        background: var(--card-bg);
+        color: var(--text-primary);
+    }
+    
+    .neu-hero {
+        background: linear-gradient(135deg, var(--primary-color) 0%, #2e59d9 100%);
+        color: white;
+        border-radius: 20px;
+        margin: 20px 0;
+        box-shadow: 8px 8px 15px var(--shadow-dark), -8px -8px 15px var(--shadow-light);
+    }
+    
+    .feature-icon {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        border-radius: 50%;
+        margin-bottom: 20px;
+        box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+    }
+    
+    .stat-card {
+        padding: 20px;
+        text-align: center;
+    }
+    
+    .stat-card h3 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+        color: var(--primary-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="container py-5" style="max-width: 1140px; margin: 0 auto;">
+    <div class="neu-hero p-5">
+        <div class="row">
+            <div class="col-12 text-center mb-4">
+                <h1 class="display-4 fw-bold mb-4">
+                    Stay Ahead of Regulatory Changes
+                </h1>
+                <p class="lead mb-4">
+                    Monitor SEBI, RBI, and NPCI circulars in real-time. Get instant notifications about regulatory changes that affect your business lines.
+                </p>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{{ url_for('company_setup') }}" class="neu-btn neu-btn-light btn-lg px-4 py-3">
+                        <i class="fas fa-rocket me-2"></i>Get Started
+                    </a>
+                    <a href="{{ url_for('dashboard') }}" class="neu-btn neu-btn-light btn-lg px-4 py-3">
+                        <i class="fas fa-chart-line me-2"></i>View Dashboard
+                    </a>
+                </div>
+            </div>
+            <div class="col-12 text-center">
+                <i class="fas fa-chart-bar display-1 opacity-75"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="container py-5">
+    <div class="row text-center mb-5">
+        <div class="col-12">
+            <h2 class="display-5 fw-bold">Key Features</h2>
+            <p class="lead text-muted">Everything you need for regulatory compliance monitoring</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="neu-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-primary text-white mx-auto">
+                        <i class="fas fa-sync-alt"></i>
+                    </div>
+                    <h5 class="card-title mt-4">Real-time Monitoring</h5>
+                    <p class="card-text text-muted">
+                        Automatically scrape and monitor SEBI, RBI, and NPCI websites for new circulars and notifications.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="neu-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-success text-white mx-auto">
+                        <i class="fas fa-filter"></i>
+                    </div>
+                    <h5 class="card-title mt-4">Smart Filtering</h5>
+                    <p class="card-text text-muted">
+                        Filter circulars based on your business lines, functions, and custom parameters.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="neu-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-warning text-white mx-auto">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h5 class="card-title mt-4">Risk Assessment</h5>
+                    <p class="card-text text-muted">
+                        Automatic severity and risk factor analysis for each circular with impact assessment.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mt-4">
+            <div class="neu-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon bg-info text-white mx-auto">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h5 class="card-title mt-4">Team Management</h5>
+                    <p class="card-text text-muted">
+                        Assign functional heads and track responsibilities for each business line.
+                    </p>
+                </div>
+            </div>
+        </div>
+            
+            <div class="col-md-4 mt-4">
+                <div class="neu-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-danger text-white rounded-circle mx-auto mb-3">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <h5 class="card-title">Instant Alerts</h5>
+                        <p class="card-text text-muted">
+                            Get notified immediately when new circulars affect your business operations.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="neu-card h-100">
+                    <div class="card-body text-center p-4">
+                        <div class="feature-icon bg-secondary text-white rounded-circle mx-auto mb-3">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <h5 class="card-title">Analytics Dashboard</h5>
+                        <p class="card-text text-muted">
+                            Beautiful visualizations and reports to track compliance status and trends.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Section -->
+<div class="container py-5">
+    <div class="row g-4 text-center">
+        <div class="col-md-3">
+            <div class="neu-card stat-card">
+                <h3 class="display-4 fw-bold">3+</h3>
+                <p class="lead">Regulatory Sources</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="neu-card stat-card">
+                <h3 class="display-4 fw-bold" style="color: var(--success-color);">100+</h3>
+                <p class="lead">Circulars Monitored</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="neu-card stat-card">
+                <h3 class="display-4 fw-bold" style="color: var(--warning-color);">24/7</h3>
+                <p class="lead">Real-time Updates</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="neu-card stat-card">
+                <h3 class="display-4 fw-bold" style="color: var(--primary-color);">99%</h3>
+                <p class="lead">Compliance Rate</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Call to Action -->
+<div class="container py-5">
+    <div class="neu-hero p-5">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h2 class="display-5 fw-bold mb-3">Ready to streamline your regulatory compliance?</h2>
+                <p class="lead mb-lg-0">Set up your organization profile and start monitoring relevant circulars today.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{{ url_for('company_setup') }}" class="neu-btn neu-btn-light btn-lg px-4 py-3">
+                    <i class="fas fa-rocket me-2"></i>Get Started Now
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1022 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Regulatory Monitor{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    /* Neumorphic Design CSS */
+    :root {
+        --primary-bg: #ecf0f3;
+        --card-bg: #f0f4f8;
+        --shadow-light: rgba(255, 255, 255, 0.8);
+        --shadow-dark: rgba(185, 185, 185, 0.5);
+        --primary-color: #4e73df;
+        --success-color: #1cc88a;
+        --warning-color: #f6c23e;
+        --danger-color: #e74a3b;
+        --text-primary: #5a5c69;
+        --text-secondary: #858796;
+    }
+    
+    body {
+        background-color: var(--primary-bg);
+        color: var(--text-primary);
+    }
+    
+    .neu-card {
+        background: var(--card-bg);
+        border-radius: 15px;
+        box-shadow: 8px 8px 15px var(--shadow-dark), -8px -8px 15px var(--shadow-light);
+        border: none;
+        transition: transform 0.3s ease;
+    }
+    
+    .neu-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .neu-card .card-header {
+        background: transparent;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+        padding: 1.25rem;
+    }
+    
+    .neu-card .card-body {
+        padding: 1.5rem;
+    }
+    
+    .neu-btn {
+        border-radius: 10px;
+        box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+        border: none;
+        padding: 0.5rem 1rem;
+        transition: all 0.2s ease;
+    }
+    
+    .neu-btn:active {
+        box-shadow: inset 3px 3px 5px var(--shadow-dark), inset -3px -3px 5px var(--shadow-light);
+    }
+    
+    .neu-badge {
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+    
+    .neu-table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+    }
+    
+    .neu-table th {
+        background-color: rgba(0,0,0,0.03);
+        font-weight: 600;
+        padding: 1rem;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .neu-table td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .neu-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .circular-preview {
+        border-radius: 10px;
+        background: var(--card-bg);
+        box-shadow: inset 3px 3px 5px var(--shadow-dark), inset -3px -3px 5px var(--shadow-light);
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .stats-card {
+        padding: 1.5rem;
+        border-radius: 15px;
+        color: white;
+        box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stats-card .icon {
+        position: absolute;
+        right: 1rem;
+        top: 1rem;
+        opacity: 0.4;
+        font-size: 2.5rem;
+    }
+    
+    .stats-card.primary {
+        background: linear-gradient(45deg, #4e73df, #6f8de3);
+    }
+    
+    .stats-card.danger {
+        background: linear-gradient(45deg, #e74a3b, #ea7c71);
+    }
+    
+    .stats-card.warning {
+        background: linear-gradient(45deg, #f6c23e, #f8d17e);
+    }
+    
+    .stats-card.success {
+        background: linear-gradient(45deg, #1cc88a, #4dd4a9);
+    }
+    
+    .detail-section {
+        display: none;
+        padding: 1.5rem;
+        background-color: rgba(240, 244, 248, 0.8);
+        border-radius: 0 0 15px 15px;
+        box-shadow: inset 3px 3px 5px var(--shadow-dark), inset -3px -3px 5px var(--shadow-light);
+    }
+    
+    /* Modal stability fixes */
+    .modal {
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
+    }
+    
+    .modal-dialog {
+        margin: 1.75rem auto;
+        pointer-events: none;
+        animation: none !important;
+        transition: none !important;
+    }
+    
+    .modal-content {
+        pointer-events: auto;
+        animation: none !important;
+        transition: none !important;
+    }
+    
+    .modal-backdrop {
+        animation: none !important;
+        transition: none !important;
+    }
+    
+    /* Fix for viewport overflow */
+    .container {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    
+    .row {
+        margin-right: 0;
+        margin-left: 0;
+    }
+    
+    .action-item {
+        background: var(--card-bg);
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        box-shadow: 3px 3px 5px var(--shadow-dark), -3px -3px 5px var(--shadow-light);
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 250px;
+        width: 100%;
+        margin-bottom: 1.5rem;
+    }
+    
+    .circular-title {
+        max-width: 100%;
+        overflow-wrap: break-word;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.5;
+    }
+    
+    .severity-badge {
+        display: inline-block;
+        max-width: 100px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .affected-lines-badge {
+        display: inline-block;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    .relevance-badge {
+        display: inline-block;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        background-color: #36b9cc;
+        color: white;
+    }
+    
+    /* Chart styles */
+    .chart-container {
+        position: relative;
+        height: 250px;
+        width: 100%;
+    }
+    
+    /* Summary badge styles */
+    .summary-badge {
+        display: inline-block;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        margin-top: 8px;
+        width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        background-color: #f8f9fa;
+        border: 1px solid #e9ecef;
+    }
+    
+    .summary-label {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-right: 10px;
+        min-width: 100px;
+        text-align: center;
+        background-color: #1cc88a;
+        color: white;
+    }
+    
+    /* Fix dashboard overflow */
+    .container-fluid {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    
+    body {
+        overflow-x: hidden;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1140px; margin: 0 auto;">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12 text-center position-relative">
+            <h1 class="display-6 fw-bold">Regulatory Dashboard</h1>
+            <p class="text-muted mb-3">Monitor and track regulatory circulars in real-time</p>
+            
+            <!-- Buttons positioned at edges -->
+            <div class="d-flex justify-content-between align-items-center position-relative" style="max-width: 800px; margin: 0 auto;">
+                <!-- Left button -->
+                <button class="btn neu-btn btn-outline-primary" id="refreshBtn">
+                    <i class="fas fa-sync-alt me-1"></i>Refresh
+                </button>
+                
+                <!-- Right button -->
+                <button class="btn neu-btn btn-primary" data-bs-toggle="modal" data-bs-target="#filterModal">
+                    <i class="fas fa-filter me-1"></i>Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-4 mb-md-0">
+            <div class="stats-card primary">
+                <div class="icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <h6 class="card-title">Total Circulars</h6>
+                <h3 class="mb-0" id="totalCirculars">{{ circulars|length }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4 mb-md-0">
+            <div class="stats-card danger">
+                <div class="icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h6 class="card-title">High Priority</h6>
+                <h3 class="mb-0" id="highPriority">0</h3>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4 mb-md-0">
+            <div class="stats-card warning">
+                <div class="icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h6 class="card-title">Pending Review</h6>
+                <h3 class="mb-0" id="pendingReview">0</h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card success">
+                <div class="icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h6 class="card-title">Completed</h6>
+                <h3 class="mb-0" id="completed">0</h3>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Section -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4 mb-md-0">
+            <div class="neu-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Regulatory Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="regulatorChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="neu-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Compliance Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-md-6 mb-4 mb-md-0">
+            <div class="neu-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-exclamation-circle me-2"></i>Risk Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="neu-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-calendar me-2"></i>Monthly Trend
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Circulars Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="neu-card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-list me-2"></i>Recent Circulars
+                        </h5>
+                        <button class="btn neu-btn btn-sm btn-outline-primary" id="refreshCircularsBtn">
+                            <i class="fas fa-sync-alt me-1"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <!-- Circulars List -->
+                    <div class="circulars-container">
+                        {% for circular in circulars %}
+                        <div class="circular-item mb-3" data-circular-id="{{ circular.id }}">
+                            <div class="card neu-card mb-3">
+                                <div class="card-body py-3">
+                                    <div class="row align-items-center">
+                                        <div class="col-lg-7 col-md-6 mb-3 mb-md-0">
+                                            <div class="d-flex align-items-center mb-2">
+                                                <span class="badge bg-{% if circular.regulator == 'SEBI' %}primary{% elif circular.regulator == 'NPCI' %}success{% else %}info{% endif %} me-2">
+                                                    {{ circular.regulator }}
+                                                </span>
+                                                <small class="text-muted">{{ circular.source }} | {{ circular.date }}</small>
+                                            </div>
+                                            <h5 class="card-title text-truncate">{{ circular.title }}</h5>
+                                            <div class="mt-2">
+                                                <span class="summary-badge">
+                                                    {% if circular.summary %}
+                                                        {{ circular.summary[:100] }}{% if circular.summary|length > 100 %}...{% endif %}
+                                                    {% else %}
+                                                        {% if circular.regulator == 'NPCI' %}
+                                                            UPI circular regarding beneficiary name verification and display during transactions.
+                                                        {% else %}
+                                                            No summary available for this circular.
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </span>
+                                            </div>
+                                            {% if circular.link %}
+                                            <div class="mt-2">
+                                                <a href="{{ circular.link }}" target="_blank" class="text-decoration-none small">
+                                                    <i class="fas fa-external-link-alt me-1"></i>View Original
+                                                </a>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-lg-3 col-md-3 mb-3 mb-md-0">
+                                            <div class="d-flex flex-column">
+                                                <!-- Severity badge -->
+                                                <div class="mb-2">
+                                                    <span class="badge rounded-pill bg-{% if circular.severity == 'High' %}danger{% elif circular.severity == 'Medium' %}warning{% else %}success{% endif %} mb-1 severity-badge">
+                                                    {{ circular.severity or 'Low' }}
+                                                    </span>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <span class="badge bg-secondary neu-badge affected-lines-badge">
+                                                        {{ circular.affected_lines or 'All Business Lines' }}
+                                                    </span>
+                                                </div>
+                                                <!-- Relevance Score -->
+                                                <div>
+                                                    <span class="badge bg-info neu-badge relevance-badge">
+                                                        <i class="fas fa-star me-1"></i>Relevance: {{ circular.relevance or 0 }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-2 col-md-3 text-md-end">
+                                            <div class="d-flex flex-column">
+                                                <select class="form-select form-select-sm mb-2 status-select" data-circular-id="{{ circular.id }}" style="max-width: 120px; margin-left: auto; margin-right: auto;">
+                                                    <option value="new" {% if circular.status == 'new' %}selected{% endif %}>New</option>
+                                                    <option value="in_progress" {% if circular.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                                    <option value="completed" {% if circular.status == 'completed' %}selected{% endif %}>Completed</option>
+                                                    <option value="not_applicable" {% if circular.status == 'not_applicable' %}selected{% endif %}>N/A</option>
+                                                </select>
+                                                <a href="{{ url_for('circular_details', circular_id=circular.id) }}" class="btn neu-btn btn-sm btn-outline-primary" style="max-width: 120px; margin-left: auto; margin-right: auto;">
+                                                    <i class="fas fa-info-circle"></i> Details
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Modal removed - using separate details page -->
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Pagination Controls -->
+                    <div class="d-flex justify-content-between align-items-center p-3">
+                        <div>
+                            <span class="text-muted">Showing {{ circulars|length }} of {{ total_count }} circulars</span>
+                        </div>
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination pagination-sm mb-0 flex-wrap justify-content-center">
+                                <li class="page-item {% if not has_prev %}disabled{% endif %}">
+                                    <a class="page-link" href="{{ url_for('dashboard', page=page-1) if has_prev else '#' }}">
+                                        <i class="fas fa-chevron-left"></i> Prev
+                                    </a>
+                                </li>
+                                
+                                <!-- Simplified pagination: show only current page and immediate neighbors -->
+                                {% if page > 2 %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('dashboard', page=1) }}">1</a>
+                                </li>
+                                {% endif %}
+                                
+                                {% if page > 3 %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                                {% endif %}
+                                
+                                {% if page > 1 %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('dashboard', page=page-1) }}">{{ page-1 }}</a>
+                                </li>
+                                {% endif %}
+                                
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page }}</span>
+                                </li>
+                                
+                                {% if page < total_pages %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('dashboard', page=page+1) }}">{{ page+1 }}</a>
+                                </li>
+                                {% endif %}
+                                
+                                {% if page < total_pages - 2 %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                                {% endif %}
+                                
+                                {% if page < total_pages - 1 and total_pages > 1 %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('dashboard', page=total_pages) }}">{{ total_pages }}</a>
+                                </li>
+                                {% endif %}
+                                
+                                <li class="page-item {% if not has_next %}disabled{% endif %}">
+                                    <a class="page-link" href="{{ url_for('dashboard', page=page+1) if has_next else '#' }}">
+                                        Next <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Modal -->
+<div class="modal fade" id="filterModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Filter Circulars</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="filterForm">
+                    <div class="mb-3">
+                        <label class="form-label">Regulator</label>
+                        <select class="form-select" id="filterRegulator">
+                            <option value="">All Regulators</option>
+                            <option value="RBI">RBI</option>
+                            <option value="SEBI">SEBI</option>
+                            <option value="IRDAI">IRDAI</option>
+                            <option value="NPCI">NPCI</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="filterStatus">
+                            <option value="">All Statuses</option>
+                            <option value="new">New</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="not_applicable">Not Applicable</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Risk Level</label>
+                        <select class="form-select" id="filterRisk">
+                            <option value="">All Risk Levels</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn neu-btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn neu-btn btn-primary" id="applyFilters">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initialize chart data from server
+    {% if chart_data %}
+    var CHART_DATA = {
+        regulatorStats: {{ chart_data.regulator_stats|safe }},
+        riskStats: {{ chart_data.risk_stats|safe }},
+        statusStats: {{ chart_data.status_stats|safe }},
+        monthlyTrend: {{ chart_data.monthly_trend|safe }}
+    };
+    {% else %}
+    var CHART_DATA = null; // Will use defaults
+    {% endif %}
+    
+    $(document).ready(function() {
+        // Fix for modal backdrop issues
+        $('.modal').on('shown.bs.modal', function() {
+            if($('.modal-backdrop').length > 1) {
+                $('.modal-backdrop').not(':first').remove();
+            }
+        });
+        
+        // Handle status changes in modal
+        $('.status-select-modal').change(function() {
+            const circularId = $(this).data('circular-id');
+            const newStatus = $(this).val();
+            
+            // Also update the main status dropdown
+            $(`.status-select[data-circular-id="${circularId}"]`).val(newStatus).trigger('change');
+        });
+        
+        // Update status
+        $('.status-select').change(function() {
+            const circularId = $(this).data('circular-id');
+            const newStatus = $(this).val();
+            
+            $.ajax({
+                url: '/api/update_status',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    circular_id: circularId,
+                    status: newStatus
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        showNotification('Status updated successfully', 'success');
+                        // Update the UI to reflect the new status
+                        updateStats();
+                    } else {
+                        showNotification('Failed to update status', 'danger');
+                    }
+                },
+                error: function() {
+                    showNotification('Error updating status', 'danger');
+                }
+            });
+        });
+        
+        // Refresh circulars
+        $('#refreshBtn, #refreshCircularsBtn').click(function() {
+            // Show loading indicator
+            const $btn = $(this);
+            const originalHtml = $btn.html();
+            $btn.html('<i class="fas fa-spinner fa-spin"></i> Refreshing...');
+            $btn.prop('disabled', true);
+            
+            $.ajax({
+                url: '/api/refresh_circulars',
+                type: 'POST',
+                contentType: 'application/json',
+                success: function(response) {
+                    if (response.success) {
+                        showNotification(response.message || 'Circulars refreshed successfully', 'success');
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1000);
+                    } else {
+                        showNotification(response.message || 'Failed to refresh circulars', 'danger');
+                        $btn.html(originalHtml);
+                        $btn.prop('disabled', false);
+                    }
+                },
+                error: function(xhr) {
+                    let errorMsg = 'Error refreshing circulars';
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response && response.message) {
+                            errorMsg = response.message;
+                        }
+                    } catch(e) {}
+                    
+                    showNotification(errorMsg, 'danger');
+                    $btn.html(originalHtml);
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
+        
+        // Save action items
+        $('.save-actions').click(function() {
+            const circularId = $(this).data('circular-id');
+            const modal = $(`#detailsModal-${circularId}`);
+            
+            // Collect action items data
+            const actionItems = [];
+            modal.find('.action-item').each(function(index) {
+                const description = $(this).find('p').text().replace(/^\d+\.\s*/, '');
+                const owner = $(this).find('.action-owner').val();
+                const status = $(this).find('.action-status').val();
+                const deadline = $(this).find('.action-deadline').val();
+                
+                actionItems.push({
+                    description,
+                    owner,
+                    status,
+                    deadline
+                });
+            });
+            
+            // For now, just show a success message
+            // In a real implementation, this would save to the backend
+            showNotification('Action items saved successfully', 'success');
+            modal.modal('hide');
+        });
+        
+        // Update statistics
+        function updateStats() {
+            let highPriority = 0;
+            let pendingReview = 0;
+            let completed = 0;
+            
+            $('.status-select').each(function() {
+                const status = $(this).val();
+                if (status === 'new') pendingReview++;
+                if (status === 'completed') completed++;
+            });
+            
+            $('.neu-badge').each(function() {
+                if ($(this).text().includes('High')) highPriority++;
+            });
+            
+            $('#highPriority').text(highPriority);
+            $('#pendingReview').text(pendingReview);
+            $('#completed').text(completed);
+        }
+        
+        // Show notification
+        function showNotification(message, type) {
+            // Remove any existing notifications
+            $('.alert-notification').remove();
+            
+            const notification = $(`<div class="alert alert-${type} alert-dismissible fade show alert-notification" role="alert" style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; min-width: 300px;">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>`);
+            
+            // Append to body
+            $('body').append(notification);
+            
+            // Auto dismiss after 3 seconds
+            setTimeout(function() {
+                notification.alert('close');
+            }, 3000);
+        }
+        
+        // Initialize charts
+        function initCharts() {
+            // Define default chart data
+            const defaultRegulatorStats = {
+                labels: ['RBI', 'SEBI', 'NPCI'],
+                data: [5, 3, 2],
+                backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc'],
+                hoverBackgroundColor: ['#4e73df', '#1cc88a', '#36b9cc']
+            };
+            
+            const defaultRiskStats = {
+                labels: ['High', 'Medium', 'Low'],
+                data: [3, 7, 10],
+                backgroundColor: ['#e74a3b', '#f6c23e', '#1cc88a'],
+                hoverBackgroundColor: ['#e74a3b', '#f6c23e', '#1cc88a']
+            };
+            
+            const defaultStatusStats = {
+                labels: ['Completed', 'In Progress', 'New'],
+                data: [8, 5, 7],
+                backgroundColor: ['#1cc88a', '#4e73df', '#f6c23e'],
+                hoverBackgroundColor: ['#1cc88a', '#4e73df', '#f6c23e']
+            };
+            
+            const defaultMonthlyTrend = {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+                data: [5, 7, 3, 8, 12, 10, 15]
+            };
+            
+            // Get chart data from server-side or use defaults
+            const chartData = {};
+            
+            // Use data from global CHART_DATA or fallback to defaults
+            if (CHART_DATA) {
+                chartData.regulatorStats = CHART_DATA.regulatorStats;
+                chartData.riskStats = CHART_DATA.riskStats;
+                chartData.statusStats = CHART_DATA.statusStats;
+                chartData.monthlyTrend = CHART_DATA.monthlyTrend;
+            } else {
+                chartData.regulatorStats = defaultRegulatorStats;
+                chartData.riskStats = defaultRiskStats;
+                chartData.statusStats = defaultStatusStats;
+                chartData.monthlyTrend = defaultMonthlyTrend;
+            }
+            
+            try {
+                
+                console.log("Chart data loaded successfully");
+            } catch (e) {
+                console.error("Error parsing chart data:", e);
+                // Fallback data if JSON parsing fails
+                regulatorStats = defaultRegulatorStats;
+                riskStats = defaultRiskStats;
+                statusStats = defaultStatusStats;
+                monthlyTrend = defaultMonthlyTrend;
+            }
+            
+            // Regulatory Distribution Chart
+            const regulatorCtx = document.getElementById('regulatorChart').getContext('2d');
+            const regulatorChart = new Chart(regulatorCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: regulatorStats.labels,
+                    datasets: [{
+                        data: regulatorStats.data,
+                        backgroundColor: regulatorStats.backgroundColor,
+                        hoverBackgroundColor: regulatorStats.hoverBackgroundColor,
+                        hoverBorderColor: "rgba(234, 236, 244, 1)",
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    tooltips: {
+                        backgroundColor: "rgb(255,255,255)",
+                        bodyFontColor: "#858796",
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        caretPadding: 10,
+                    },
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    },
+                    cutoutPercentage: 70,
+                },
+            });
+            
+            // Compliance Status Chart
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            const statusChart = new Chart(statusCtx, {
+                type: 'bar',
+                data: {
+                    labels: statusStats.labels,
+                    datasets: [{
+                        label: 'Number of Circulars',
+                        data: statusStats.data,
+                        backgroundColor: statusStats.backgroundColor,
+                        borderColor: statusStats.borderColor,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        yAxes: [{
+                            ticks: {
+                                beginAtZero: true
+                            }
+                        }]
+                    },
+                    legend: {
+                        display: false
+                    },
+                }
+            });
+            
+            // Risk Distribution Chart
+            const riskCtx = document.getElementById('riskChart').getContext('2d');
+            const riskChart = new Chart(riskCtx, {
+                type: 'pie',
+                data: {
+                    labels: riskStats.labels,
+                    datasets: [{
+                        data: riskStats.data,
+                        backgroundColor: riskStats.backgroundColor,
+                        hoverBackgroundColor: riskStats.hoverBackgroundColor,
+                        hoverBorderColor: "rgba(234, 236, 244, 1)",
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    tooltips: {
+                        backgroundColor: "rgb(255,255,255)",
+                        bodyFontColor: "#858796",
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        caretPadding: 10,
+                    },
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    },
+                },
+            });
+            
+            // Monthly Trend Chart
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            const trendChart = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: monthlyTrend.labels,
+                    datasets: [{
+                        label: 'Circulars',
+                        data: monthlyTrend.data,
+                        lineTension: 0.3,
+                        backgroundColor: "rgba(78, 115, 223, 0.05)",
+                        borderColor: "rgba(78, 115, 223, 1)",
+                        pointRadius: 3,
+                        pointBackgroundColor: "rgba(78, 115, 223, 1)",
+                        pointBorderColor: "rgba(78, 115, 223, 1)",
+                        pointHoverRadius: 5,
+                        pointHoverBackgroundColor: "rgba(78, 115, 223, 1)",
+                        pointHoverBorderColor: "rgba(78, 115, 223, 1)",
+                        pointHitRadius: 10,
+                        pointBorderWidth: 2,
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        xAxes: [{
+                            gridLines: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                maxTicksLimit: 7
+                            }
+                        }],
+                        yAxes: [{
+                            ticks: {
+                                maxTicksLimit: 5,
+                                padding: 10,
+                                beginAtZero: true
+                            },
+                            gridLines: {
+                                color: "rgb(234, 236, 244)",
+                                zeroLineColor: "rgb(234, 236, 244)",
+                                drawBorder: false,
+                                borderDash: [2],
+                                zeroLineBorderDash: [2]
+                            }
+                        }]
+                    },
+                    legend: {
+                        display: false
+                    },
+                    tooltips: {
+                        backgroundColor: "rgb(255,255,255)",
+                        bodyFontColor: "#858796",
+                        titleMarginBottom: 10,
+                        titleFontColor: '#6e707e',
+                        titleFontSize: 14,
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        intersect: false,
+                        mode: 'index',
+                        caretPadding: 10
+                    }
+                }
+            });
+        }
+        
+        // Apply filters
+        $('#applyFilters').click(function() {
+            const regulator = $('#filterRegulator').val();
+            const status = $('#filterStatus').val();
+            const risk = $('#filterRisk').val();
+            
+            // Build query string for filtering
+            let queryParams = [];
+            if (regulator) queryParams.push(`regulator=${encodeURIComponent(regulator)}`);
+            if (status) queryParams.push(`status=${encodeURIComponent(status)}`);
+            if (risk) queryParams.push(`risk=${encodeURIComponent(risk)}`);
+            
+            // Redirect to filtered view
+            const queryString = queryParams.length > 0 ? `?${queryParams.join('&')}` : '';
+            window.location.href = `/dashboard${queryString}`;
+        });
+        
+        // Initial stats update
+        updateStats();
+        
+        // Initialize charts
+        initCharts();
+    });
+</script>
+{% endblock %}

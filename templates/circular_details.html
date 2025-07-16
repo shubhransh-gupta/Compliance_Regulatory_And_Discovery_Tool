@@ -1,0 +1,560 @@
+{% extends "base.html" %}
+
+{% block title %}Circular Details - Regulatory Monitor{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Additional styles specific to circular details page */
+    .chart-container {
+        position: relative;
+        height: 200px;
+        width: 100%;
+    }
+    
+    .timeline-marker {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    
+    .timeline-item {
+        position: relative;
+    }
+    
+    .timeline-item:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        left: 5px;
+        top: 20px;
+        width: 2px;
+        height: 30px;
+        background: rgba(255, 255, 255, 0.3);
+    }
+    
+    .action-item {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(var(--glass-blur));
+        -webkit-backdrop-filter: blur(var(--glass-blur));
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .action-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* Progress bar width classes */
+    .progress-width-10 { width: 10%; }
+    .progress-width-20 { width: 20%; }
+    .progress-width-30 { width: 30%; }
+    .progress-width-40 { width: 40%; }
+    .progress-width-50 { width: 50%; }
+    .progress-width-60 { width: 60%; }
+    .progress-width-70 { width: 70%; }
+    .progress-width-80 { width: 80%; }
+    .progress-width-90 { width: 90%; }
+    .progress-width-100 { width: 100%; }
+    
+    /* Slim progress bar */
+    .progress-slim {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+    }
+    
+    /* Glass progress bars */
+    .progress {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        overflow: hidden;
+    }
+    
+    .progress-bar {
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .progress-bar::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0) 100%);
+        animation: progress-shine 2s infinite;
+    }
+    
+    @keyframes progress-shine {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-6 fw-bold">Circular Details</h1>
+                    <p class="text-muted mb-0">Detailed information and analysis for the selected circular</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Circular Information -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card glass shadow-glass fade-in">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ circular.title }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <table class="table table-sm">
+                                <tbody>
+                                    <tr>
+                                        <th>Regulator:</th>
+                                        <td><span class="badge bg-primary">{{ circular.regulator or circular.source or 'N/A' }}</span></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Date:</th>
+                                        <td>{{ circular.date or 'N/A' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Status:</th>
+                                        <td>
+                                            <select class="form-select form-select-sm" id="statusSelect">
+                                                <option value="new" {% if circular.status == 'new' %}selected{% endif %}>New</option>
+                                                <option value="in_progress" {% if circular.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                                <option value="completed" {% if circular.status == 'completed' %}selected{% endif %}>Completed</option>
+                                                <option value="not_applicable" {% if circular.status == 'not_applicable' %}selected{% endif %}>Not Applicable</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-sm">
+                                <tbody>
+                                    <tr>
+                                        <th style="width: 30%">Severity</th>
+                                        <td style="word-wrap: break-word; max-width: 200px;">
+                                            <span class="badge bg-{% if circular[6] == 'High' %}danger{% elif circular[6] == 'Medium' %}warning{% else %}success{% endif %}" style="white-space: normal;">
+                                                {{ circular[6] or 'Low' }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Risk Factor</th>
+                                        <td style="word-wrap: break-word; max-width: 200px;">
+                                            <span class="badge bg-{% if circular[7] == 'High' %}danger{% elif circular[7] == 'Medium' %}warning{% else %}success{% endif %}" style="white-space: normal;">
+                                                {{ circular[7] or 'Low' }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <th>Affected Areas</th>
+                                        <td style="word-wrap: break-word; max-width: 200px;">{{ circular[8] or 'All Business Lines' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    {% if circular[3] %}
+                    <div class="text-end">
+                        <a href="{{ circular[3] }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-external-link-alt me-1"></i>View Original Source
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Risk Analysis Section -->
+            <div class="card glass shadow-glass fade-in">
+                <div class="card-header d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
+                    <h5 class="mb-0">Risk Assessment</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Severity Level -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0">Severity Level</h6>
+                            {% if circular.severity == 'High' %}
+                                <span class="badge bg-danger fs-6">🚨 HIGH RISK</span>
+                            {% elif circular.severity == 'Medium' %}
+                                <span class="badge bg-warning text-dark fs-6">⚠️ MEDIUM RISK</span>
+                            {% else %}
+                                <span class="badge bg-success fs-6">✅ LOW RISK</span>
+                            {% endif %}
+                        </div>
+                        {% if circular.severity == 'High' %}
+                            <div class="alert alert-danger py-2 px-3 mb-2">
+                                <small><i class="fas fa-clock me-1"></i><strong>Immediate Action Required:</strong> High compliance risk with potential penalties</small>
+                            </div>
+                        {% elif circular.severity == 'Medium' %}
+                            <div class="alert alert-warning py-2 px-3 mb-2">
+                                <small><i class="fas fa-calendar-alt me-1"></i><strong>Timely Response Needed:</strong> Moderate risk requiring planned action</small>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info py-2 px-3 mb-2">
+                                <small><i class="fas fa-info-circle me-1"></i><strong>Informational:</strong> Low risk, review for awareness</small>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Business Impact -->
+                    <div class="mb-4">
+                        <h6 class="mb-2">Business Impact Areas</h6>
+                        <div class="row g-2">
+                            {% if 'reporting' in (circular.content or '').lower() %}
+                                <div class="col-6"><span class="badge bg-primary w-100">📊 Reporting</span></div>
+                            {% endif %}
+                            {% if 'audit' in (circular.content or '').lower() %}
+                                <div class="col-6"><span class="badge bg-info w-100">🔍 Audit</span></div>
+                            {% endif %}
+                            {% if 'compliance' in (circular.content or '').lower() %}
+                                <div class="col-6"><span class="badge bg-secondary w-100">📋 Compliance</span></div>
+                            {% endif %}
+                            {% if 'system' in (circular.content or '').lower() %}
+                                <div class="col-6"><span class="badge bg-dark w-100">💻 Systems</span></div>
+                            {% endif %}
+                            {% if 'customer' in (circular.content or '').lower() %}
+                                <div class="col-6"><span class="badge bg-success w-100">👥 Customer</span></div>
+                            {% endif %}
+                            {% if 'financial' in (circular.content or '').lower() or 'capital' in (circular.content or '').lower() %}
+                                <div class="col-6"><span class="badge bg-warning text-dark w-100">💰 Financial</span></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Relevance Score -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0">Relevance to Your Business</h6>
+                            <span class="badge bg-info">{{ circular.relevance_score or 0 }}%</span>
+                        </div>
+                        {% set relevance = circular.relevance_score or 0 %}
+                        <div class="progress progress-slim">
+                            <div class="progress-bar progress-width-{{ relevance }} {% if relevance >= 70 %}bg-success{% elif relevance >= 40 %}bg-warning{% else %}bg-secondary{% endif %}"></div>
+                        </div>
+                        <small class="text-muted">
+                            {% if relevance >= 70 %}
+                                Highly relevant to your business operations
+                            {% elif relevance >= 40 %}
+                                Moderately relevant to your business
+                            {% else %}
+                                Limited relevance to your current operations
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions Section -->
+            <div class="card glass shadow-glass fade-in">
+                <div class="card-header d-flex align-items-center">
+                    <i class="fas fa-bolt me-2 text-primary"></i>
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        {% if circular.severity == 'High' %}
+                            <button class="btn btn-danger btn-sm" onclick="scheduleUrgentMeeting()">
+                                <i class="fas fa-calendar-plus me-1"></i>Schedule Urgent Meeting
+                            </button>
+                        {% endif %}
+                        <button class="btn btn-primary btn-sm" onclick="assignToTeam()">
+                            <i class="fas fa-users me-1"></i>Assign to Team
+                        </button>
+                        <button class="btn btn-info btn-sm" onclick="setReminder()">
+                            <i class="fas fa-bell me-1"></i>Set Reminder
+                        </button>
+                        <button class="btn btn-success btn-sm" onclick="markAsReviewed()">
+                            <i class="fas fa-check me-1"></i>Mark as Reviewed
+                        </button>
+                        {% if circular.url %}
+                            <a href="{{ circular.url }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-external-link-alt me-1"></i>View Original Source
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Timeline Section -->
+            <div class="card glass shadow-glass fade-in">
+                <div class="card-header d-flex align-items-center">
+                    <i class="fas fa-clock me-2 text-success"></i>
+                    <h5 class="mb-0">Compliance Timeline</h5>
+                </div>
+                <div class="card-body">
+                    {% if circular.prescribed_timeline %}
+                        <div class="alert alert-warning py-2 px-3 mb-3">
+                            <i class="fas fa-exclamation-triangle me-1"></i>
+                            <strong>Deadline:</strong> {{ circular.prescribed_timeline }}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="timeline-item mb-3">
+                        <div class="d-flex align-items-center">
+                            <div class="timeline-marker bg-primary"></div>
+                            <div class="ms-3">
+                                <h6 class="mb-1">Circular Published</h6>
+                                <small class="text-muted">{{ circular.date or 'Date not available' }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item mb-3">
+                        <div class="d-flex align-items-center">
+                            <div class="timeline-marker {% if circular.status == 'in_progress' or circular.status == 'completed' %}bg-success{% else %}bg-secondary{% endif %}"></div>
+                            <div class="ms-3">
+                                <h6 class="mb-1">Review Started</h6>
+                                <small class="text-muted">{% if circular.status == 'in_progress' or circular.status == 'completed' %}In Progress{% else %}Pending{% endif %}</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <div class="d-flex align-items-center">
+                            <div class="timeline-marker {% if circular.status == 'completed' %}bg-success{% else %}bg-secondary{% endif %}"></div>
+                            <div class="ms-3">
+                                <h6 class="mb-1">Implementation Complete</h6>
+                                <small class="text-muted">{% if circular.status == 'completed' %}Completed{% else %}Pending{% endif %}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Summary Section -->
+    <div class="card glass shadow-glass fade-in">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Summary</h5>
+        </div>
+        <div class="card-body">
+            <div style="word-wrap: break-word; word-break: break-word;">
+                {{ circular[6]|replace('•', '<br>•')|safe if circular[6] else 'No summary available.' }}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Action Items Section -->
+    <div class="card glass shadow-glass fade-in">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>Action Items</h5>
+            <button class="btn btn-sm btn-primary" id="saveActions">
+                <i class="fas fa-save me-1"></i>Save Changes
+            </button>
+        </div>
+        <div class="card-body">
+            <div id="actionItemsContainer">
+                {% if circular[7] %}
+                    {% set actions = circular[7].split('•') if '•' in circular[7] else [circular[7]] %}
+                    {% for action in actions if action.strip() %}
+                    <div class="action-item mb-3">
+                        <div class="row">
+                            <div class="col-md-12 mb-2">
+                                <p class="mb-0"><strong>{{ loop.index }}.</strong> {{ action.strip() }}</p>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-4">
+                                <label class="form-label small">Assign To</label>
+                                <select class="form-select form-select-sm action-owner">
+                                    <option value="">Select Team...</option>
+                                    <option value="Legal">Legal</option>
+                                    <option value="Compliance">Compliance</option>
+                                    <option value="Product">Product</option>
+                                    <option value="Technology">Technology</option>
+                                    <option value="Operations">Operations</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Status</label>
+                                <select class="form-select form-select-sm action-status">
+                                    <option value="Pending">Pending</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Deadline</label>
+                                <input type="date" class="form-control form-control-sm action-deadline">
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    No action items identified
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Original Content Section removed -->
+</div>
+
+<script>
+    $(document).ready(function() {
+        // Update status
+        $('#statusSelect').change(function() {
+            const circularId = $(this).data('circular-id');
+            const newStatus = $(this).val();
+            
+            $.ajax({
+                url: '/api/update_status',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    circular_id: circularId,
+                    status: newStatus
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        showNotification('Status updated successfully', 'success');
+                    } else {
+                        showNotification('Failed to update status', 'danger');
+                    }
+                },
+                error: function() {
+                    showNotification('Error updating status', 'danger');
+                }
+            });
+        });
+        
+        // Save action items
+        $('#saveActions').click(function() {
+            const circularId = $('#statusSelect').data('circular-id');
+            
+            // Collect action items data
+            const actionItems = [];
+            $('.action-item').each(function(index) {
+                const description = $(this).find('p').text().replace(/^\d+\.\s*/, '');
+                const owner = $(this).find('.action-owner').val();
+                const status = $(this).find('.action-status').val();
+                const deadline = $(this).find('.action-deadline').val();
+                
+                actionItems.push({
+                    description,
+                    owner,
+                    status,
+                    deadline
+                });
+            });
+            
+            showNotification('Action items saved successfully', 'success');
+        });
+        
+        // Show notification
+        function showNotification(message, type) {
+            const notification = $(`<div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>`);
+            
+            // Append to top of page
+            $('.container').prepend(notification);
+            
+            // Auto dismiss after 3 seconds
+            setTimeout(function() {
+                notification.alert('close');
+            }, 3000);
+        }
+        
+        // Risk Analysis Chart
+        const riskCtx = document.getElementById('riskChart').getContext('2d');
+        const riskChart = new Chart(riskCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Monetary', 'Operational', 'Reputational'],
+                datasets: [{
+                    data: [60, 25, 15],
+                    backgroundColor: ['#e74a3b', '#f6c23e', '#4e73df'],
+                    hoverBackgroundColor: ['#e02d1b', '#f4b30d', '#2e59d9'],
+                    hoverBorderColor: "rgba(234, 236, 244, 1)",
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                tooltips: {
+                    backgroundColor: "rgb(255,255,255)",
+                    bodyFontColor: "#858796",
+                    borderColor: '#dddfeb',
+                    borderWidth: 1,
+                    xPadding: 15,
+                    yPadding: 15,
+                    displayColors: false,
+                    caretPadding: 10,
+                },
+                legend: {
+                    display: true,
+                    position: 'bottom'
+                },
+                cutoutPercentage: 70,
+            },
+        });
+        
+        // Compliance Progress Chart
+        const progressCtx = document.getElementById('progressChart').getContext('2d');
+        const progressChart = new Chart(progressCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Completed', 'In Progress', 'Pending'],
+                datasets: [{
+                    data: [30, 45, 25],
+                    backgroundColor: ['#1cc88a', '#4e73df', '#f6c23e'],
+                    hoverBackgroundColor: ['#17a673', '#2e59d9', '#f4b30d'],
+                    hoverBorderColor: "rgba(234, 236, 244, 1)",
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                tooltips: {
+                    backgroundColor: "rgb(255,255,255)",
+                    bodyFontColor: "#858796",
+                    borderColor: '#dddfeb',
+                    borderWidth: 1,
+                    xPadding: 15,
+                    yPadding: 15,
+                    displayColors: false,
+                    caretPadding: 10,
+                },
+                legend: {
+                    display: true,
+                    position: 'bottom'
+                },
+                cutoutPercentage: 70,
+            },
+        });
+    });
+</script>
+{% endblock %}

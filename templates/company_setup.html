@@ -1,0 +1,1079 @@
+{% extends "base.html" %}
+
+{% block title %}Company Setup - Regulatory Monitor{% endblock %}
+
+{% block extra_head %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<style>
+    /* Neumorphic styles */
+    .neu-card {
+        border-radius: 15px;
+        background: #f8f9fa;
+        box-shadow: 5px 5px 10px #d1d3d5, -5px -5px 10px #ffffff;
+        border: none;
+        transition: all 0.3s ease;
+    }
+    
+    .neu-card:hover {
+        box-shadow: 7px 7px 15px #d1d3d5, -7px -7px 15px #ffffff;
+    }
+    
+    .neu-btn {
+        border-radius: 10px;
+        box-shadow: 3px 3px 6px #d1d3d5, -3px -3px 6px #ffffff;
+        transition: all 0.2s ease;
+        border: none;
+    }
+    
+    .neu-btn:hover {
+        box-shadow: 4px 4px 8px #d1d3d5, -4px -4px 8px #ffffff;
+        transform: translateY(-2px);
+    }
+    
+    .neu-btn:active {
+        box-shadow: inset 2px 2px 5px #d1d3d5, inset -2px -2px 5px #ffffff;
+        transform: translateY(0);
+    }
+    
+    .neu-input {
+        border-radius: 10px;
+        background: #f8f9fa;
+        box-shadow: inset 2px 2px 5px #d1d3d5, inset -2px -2px 5px #ffffff;
+        border: none;
+        padding: 12px 15px;
+    }
+    
+    .neu-select {
+        border-radius: 10px;
+        background: #f8f9fa;
+        box-shadow: inset 2px 2px 5px #d1d3d5, inset -2px -2px 5px #ffffff;
+        border: none;
+        padding: 10px 15px;
+    }
+    
+    .section-header {
+        border-left: 4px solid #4e73df;
+        padding-left: 12px;
+        margin-bottom: 20px;
+        color: #4e73df;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 1140px; margin: 0 auto;">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <h1 class="display-6 fw-bold">Company Configuration</h1>
+            <p class="text-muted mb-3">Set up your company details for regulatory compliance matching</p>
+            <div class="d-flex justify-content-center gap-3">
+                <button class="btn neu-btn btn-primary" id="saveConfigBtn" onclick="simpleSave(); return false;">
+                    <i class="fas fa-save me-1"></i>Save Configuration
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Company Configuration Form -->
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card neu-card">
+                <div class="card-header bg-white border-0">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-building me-2 text-primary"></i>Company Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="companyConfigForm">
+                        <!-- Basic Information -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h6 class="section-header">Basic Information</h6>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="companyName" class="form-label">Company Name</label>
+                                <input type="text" class="form-control neu-input" id="companyName" name="companyName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="companyType" class="form-label">Company Type</label>
+                                <select class="form-select neu-select" id="companyType" name="companyType">
+                                    <option value="">Select Company Type</option>
+                                    <option value="Bank">Bank</option>
+                                    <option value="NBFC">NBFC</option>
+                                    <option value="Insurance">Insurance Company</option>
+                                    <option value="Broker">Broker</option>
+                                    <option value="Asset Management">Asset Management</option>
+                                    <option value="FinTech">FinTech</option>
+                                    <option value="Other">Other Financial Institution</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Licensing Information -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h6 class="section-header">Licensing Information</h6>
+                                <div class="mb-3">
+                                    <label class="form-label">Regulatory Licenses</label>
+                                    <div class="row" id="licensesContainer">
+                                        <div class="col-md-12 mb-2 license-item">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" name="licenses[]" placeholder="License Type (e.g., RBI Banking License)">
+                                                <button type="button" class="btn btn-outline-danger remove-license">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm neu-btn btn-outline-primary mt-2" id="addLicenseBtn">
+                                        <i class="fas fa-plus me-1"></i>Add License
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Business Lines -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h6 class="section-header">Business Lines</h6>
+                                <div class="mb-3">
+                                    <label class="form-label">Nature of Business</label>
+                                    <div class="row" id="businessLinesContainer">
+                                        <div class="col-md-12 mb-2 business-line-item">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" name="businessLines[]" placeholder="Business Line (e.g., Retail Banking)">
+                                                <button type="button" class="btn btn-outline-danger remove-business-line">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm neu-btn btn-outline-primary mt-2" id="addBusinessLineBtn">
+                                        <i class="fas fa-plus me-1"></i>Add Business Line
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Products & Services -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h6 class="section-header">Products & Services</h6>
+                                <div class="mb-3">
+                                    <label class="form-label">Offered Products/Services</label>
+                                    <div class="row" id="productsContainer">
+                                        <div class="col-md-12 mb-2 product-item">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" name="products[]" placeholder="Product/Service (e.g., Personal Loans)">
+                                                <button type="button" class="btn btn-outline-danger remove-product">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm neu-btn btn-outline-primary mt-2" id="addProductBtn">
+                                        <i class="fas fa-plus me-1"></i>Add Product/Service
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Underlying Laws & Regulations -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h6 class="section-header">Underlying Laws & Regulations</h6>
+                                <p class="text-muted small">Select the foundational laws and regulations applicable to your business</p>
+                                <div class="row">
+                                    <div class="col-md-4 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="rbiAct" name="laws[]" value="RBI Act">
+                                            <label class="form-check-label" for="rbiAct">RBI Act</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="sebiAct" name="laws[]" value="SEBI Act">
+                                            <label class="form-check-label" for="sebiAct">SEBI Act</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="irdaiAct" name="laws[]" value="IRDAI Act">
+                                            <label class="form-check-label" for="irdaiAct">IRDAI Act</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="pssAct" name="laws[]" value="Payment and Settlement Systems Act">
+                                            <label class="form-check-label" for="pssAct">Payment and Settlement Systems Act</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="nbfcReg" name="laws[]" value="NBFC Regulations">
+                                            <label class="form-check-label" for="nbfcReg">NBFC Regulations</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="digitalLending" name="laws[]" value="Digital Lending Guidelines">
+                                            <label class="form-check-label" for="digitalLending">Digital Lending Guidelines</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <label class="form-label">Additional Regulations</label>
+                                    <div class="row" id="lawsContainer">
+                                        <div class="col-md-12 mb-2 law-item">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" name="additionalLaws[]" placeholder="Additional regulation or directive">
+                                                <button type="button" class="btn btn-outline-danger remove-law">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm neu-btn btn-outline-primary mt-2" id="addLawBtn">
+                                        <i class="fas fa-plus me-1"></i>Add Regulation
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Keywords -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h6 class="section-header">Keywords for Matching</h6>
+                                <div class="mb-3">
+                                    <label class="form-label">Keywords for Regulatory Matching</label>
+                                    <div class="row" id="keywordsContainer">
+                                        <div class="col-md-12 mb-2 keyword-item">
+                                            <div class="input-group neu-input-group">
+                                                <input type="text" class="form-control neu-input" name="keywords[]" placeholder="Keyword (e.g., KYC, AML, Digital Lending)">
+                                                <button type="button" class="btn btn-outline-danger remove-keyword">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm neu-btn btn-outline-primary mt-2" id="addKeywordBtn">
+                                        <i class="fas fa-plus me-1"></i>Add Keyword
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Internal Teams -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h6 class="section-header">Compliance Teams</h6>
+                                <div class="mb-3">
+                                    <label class="form-label">Compliance Teams</label>
+                                    <div class="row" id="teamsContainer">
+                                        <div class="col-md-12 mb-2 team-item">
+                                            <div class="card neu-card p-3 mb-2">
+                                                <div class="mb-2">
+                                                    <label class="form-label">Team Name</label>
+                                                    <input type="text" class="form-control neu-input" name="teamName[]" placeholder="Team Name (e.g., Legal, Compliance, Risk)">
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label">Functions</label>
+                                                    <input type="text" class="form-control neu-input" name="teamFunctions[]" placeholder="Team Functions (e.g., Legal Review, Compliance Monitoring)">
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-2">
+                                                        <label class="form-label">Team Head</label>
+                                                        <input type="text" class="form-control neu-input" name="teamHead[]" placeholder="Team Head Name">
+                                                    </div>
+                                                    <div class="col-md-6 mb-2">
+                                                        <label class="form-label">Contact</label>
+                                                        <input type="text" class="form-control neu-input" name="teamContact[]" placeholder="Email or Phone">
+                                                    </div>
+                                                </div>
+                                                <div class="text-end">
+                                                    <button type="button" class="btn neu-btn btn-outline-danger remove-team">
+                                                        <i class="fas fa-times me-1"></i>Remove Team
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm neu-btn btn-outline-primary mt-2" id="addTeamBtn">
+                                        <i class="fas fa-plus me-1"></i>Add Team
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Risk Thresholds -->
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <h6 class="section-header">Risk Assessment Thresholds</h6>
+                                <p class="text-muted small">Define thresholds for assessing risk levels associated with compliance requirements</p>
+                                
+                                <!-- Monetary Risk Thresholds -->
+                                <div class="card mb-3 neu-card">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">Monetary Risk Thresholds</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-2">
+                                                <label class="form-label">High Risk (INR)</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">₹</span>
+                                                    <input type="number" class="form-control" id="monetaryHighRisk" name="monetaryHighRisk" placeholder="e.g., 1000000" value="1000000">
+                                                </div>
+                                                <small class="text-muted">Penalty/impact above this amount</small>
+                                            </div>
+                                            <div class="col-md-4 mb-2">
+                                                <label class="form-label">Medium Risk (INR)</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">₹</span>
+                                                    <input type="number" class="form-control" id="monetaryMediumRisk" name="monetaryMediumRisk" placeholder="e.g., 500000" value="500000">
+                                                </div>
+                                                <small class="text-muted">Penalty/impact above this amount</small>
+                                            </div>
+                                            <div class="col-md-4 mb-2">
+                                                <label class="form-label">Low Risk (INR)</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">₹</span>
+                                                    <input type="number" class="form-control" id="monetaryLowRisk" name="monetaryLowRisk" placeholder="e.g., 100000" value="100000">
+                                                </div>
+                                                <small class="text-muted">Penalty/impact below this amount</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Time Urgency Thresholds -->
+                                <div class="card mb-3">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">Time Urgency Thresholds (Days)</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-2">
+                                                <label class="form-label">High Urgency</label>
+                                                <input type="number" class="form-control" id="timeHighUrgency" name="timeHighUrgency" placeholder="e.g., 7" value="7">
+                                                <small class="text-muted">Compliance required within this many days</small>
+                                            </div>
+                                            <div class="col-md-4 mb-2">
+                                                <label class="form-label">Medium Urgency</label>
+                                                <input type="number" class="form-control" id="timeMediumUrgency" name="timeMediumUrgency" placeholder="e.g., 30" value="30">
+                                                <small class="text-muted">Compliance required within this many days</small>
+                                            </div>
+                                            <div class="col-md-4 mb-2">
+                                                <label class="form-label">Low Urgency</label>
+                                                <input type="number" class="form-control" id="timeLowUrgency" name="timeLowUrgency" placeholder="e.g., 90" value="90">
+                                                <small class="text-muted">Compliance required after this many days</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Complexity Thresholds -->
+                                <div class="card">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">Implementation Complexity</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-2">
+                                                <div class="card h-100">
+                                                    <div class="card-header bg-danger text-white">High Complexity</div>
+                                                    <div class="card-body">
+                                                        <ul class="list-unstyled small">
+                                                            <li><i class="fas fa-check-circle me-1"></i>Core system architecture changes</li>
+                                                            <li><i class="fas fa-check-circle me-1"></i>Cross-departmental integration</li>
+                                                            <li><i class="fas fa-check-circle me-1"></i>Requires external vendor involvement</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-2">
+                                                <div class="card h-100">
+                                                    <div class="card-header bg-warning text-dark">Medium Complexity</div>
+                                                    <div class="card-body">
+                                                        <ul class="list-unstyled small">
+                                                            <li><i class="fas fa-check-circle me-1"></i>Significant code changes</li>
+                                                            <li><i class="fas fa-check-circle me-1"></i>Multiple team coordination</li>
+                                                            <li><i class="fas fa-check-circle me-1"></i>Moderate testing requirements</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 mb-2">
+                                                <div class="card h-100">
+                                                    <div class="card-header bg-success text-white">Low Complexity</div>
+                                                    <div class="card-body">
+                                                        <ul class="list-unstyled small">
+                                                            <li><i class="fas fa-check-circle me-1"></i>Minor configuration updates</li>
+                                                            <li><i class="fas fa-check-circle me-1"></i>Single team effort</li>
+                                                            <li><i class="fas fa-check-circle me-1"></i>Minimal testing required</li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="card-footer bg-white">
+                    <div class="d-flex justify-content-end">
+                        <button type="button" class="btn neu-btn btn-secondary me-2" id="resetConfigBtn">Reset</button>
+                        <button type="button" class="btn neu-btn btn-primary" id="saveConfigBtnFooter" onclick="simpleSave(); return false;">Save Configuration</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple working save function
+    function simpleSave() {
+        alert('Saving your configuration...');
+        
+        // Get basic form data
+        const companyName = document.getElementById('companyName').value || 'Default Company';
+        const companyType = document.getElementById('companyType').value || 'Other';
+        
+        // Create basic config object
+        const config = {
+            company_name: companyName,
+            company_type: companyType,
+            licenses: [],
+            business_lines: [],
+            products: [],
+            laws: [],
+            keywords: [],
+            teams: [],
+            risk_thresholds: {
+                monetary: { high: 1000000, medium: 100000, low: 10000 },
+                time_urgency: { high: 7, medium: 30, low: 90 }
+            }
+        };
+        
+        // Collect licenses
+        document.querySelectorAll('input[name="licenses[]"]').forEach(input => {
+            if (input.value.trim()) config.licenses.push(input.value.trim());
+        });
+        
+        // Collect business lines
+        document.querySelectorAll('input[name="businessLines[]"]').forEach(input => {
+            if (input.value.trim()) config.business_lines.push(input.value.trim());
+        });
+        
+        // Collect products
+        document.querySelectorAll('input[name="products[]"]').forEach(input => {
+            if (input.value.trim()) config.products.push(input.value.trim());
+        });
+        
+        // Collect selected laws
+        document.querySelectorAll('input[name="laws[]"]:checked').forEach(input => {
+            config.laws.push(input.value);
+        });
+        
+        // Collect keywords
+        document.querySelectorAll('input[name="keywords[]"]').forEach(input => {
+            if (input.value.trim()) config.keywords.push(input.value.trim());
+        });
+        
+        // Collect team names
+        document.querySelectorAll('input[name="teamName[]"]').forEach(input => {
+            if (input.value.trim()) config.teams.push(input.value.trim());
+        });
+        
+        console.log('Sending config:', config);
+        
+        // Send to server
+        fetch('/api/save_company_config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(config)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('✅ Configuration saved successfully!\n\nYour company details have been saved and the dashboard will now show only relevant circulars for your business.');
+                // Optional: redirect to dashboard
+                if (confirm('Would you like to go to the dashboard now?')) {
+                    window.location.href = '/dashboard';
+                }
+            } else {
+                alert('❌ Error saving configuration: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            alert('❌ Network error: ' + error.message);
+            console.error('Error:', error);
+        });
+    }
+    
+    // Old test function
+    function testSave() {
+        alert('Button clicked! Function is working.');
+        
+        // Get basic form data
+        const companyName = document.getElementById('companyName').value;
+        const companyType = document.getElementById('companyType').value;
+        
+        alert('Company Name: ' + companyName + ', Type: ' + companyType);
+        
+        // Simple AJAX call
+        fetch('/api/save_company_config', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                company_name: companyName,
+                company_type: companyType,
+                licenses: [],
+                business_lines: [],
+                products: [],
+                laws: [],
+                keywords: [],
+                teams: []
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert('Response: ' + JSON.stringify(data));
+            if (data.success) {
+                alert('Success! Redirecting to dashboard...');
+                window.location.href = '/dashboard';
+            }
+        })
+        .catch(error => {
+            alert('Error: ' + error);
+        });
+    }
+    
+    $(document).ready(function() {
+        // Load existing configuration
+        loadCompanyConfig();
+        
+        // Add License
+        $('#addLicenseBtn').on('click', function(e) {
+            e.preventDefault();
+            addDynamicField('licensesContainer', 'license-item', 'licenses[]', 'remove-license');
+        });
+        
+        // Add Business Line
+        $('#addBusinessLineBtn').on('click', function(e) {
+            e.preventDefault();
+            addDynamicField('businessLinesContainer', 'business-line-item', 'businessLines[]', 'remove-business-line');
+        });
+        
+        // Add Product
+        $('#addProductBtn').on('click', function(e) {
+            e.preventDefault();
+            addDynamicField('productsContainer', 'product-item', 'products[]', 'remove-product');
+        });
+        
+        // Add Law/Regulation
+        $('#addLawBtn').on('click', function(e) {
+            e.preventDefault();
+            addDynamicField('lawsContainer', 'law-item', 'additionalLaws[]', 'remove-law');
+        });
+        
+        // Add Keyword
+        $('#addKeywordBtn').on('click', function(e) {
+            e.preventDefault();
+            addDynamicField('keywordsContainer', 'keyword-item', 'keywords[]', 'remove-keyword');
+        });
+        
+        // Add Team
+        $('#addTeamBtn').on('click', function(e) {
+            e.preventDefault();
+            addDynamicField('teamsContainer', 'team-item', 'teams[]', 'remove-team');
+        });
+        
+        // Remove dynamic field
+        $(document).on('click', '.remove-license, .remove-business-line, .remove-product, .remove-law, .remove-keyword, .remove-team', function(e) {
+            e.preventDefault();
+            $(this).closest('.col-md-12').remove();
+        });
+        
+        // Save Configuration - using onclick handlers directly on buttons instead
+        // $('#saveConfigBtn, #saveConfigBtnFooter').click(function() {
+        //     saveCompanyConfig();
+        // });
+        
+        // Reset Form
+        $('#resetConfigBtn').click(function() {
+            if(confirm('Are you sure you want to reset the form? All unsaved changes will be lost.')) {
+                $('#companyConfigForm')[0].reset();
+                // Clear dynamic fields
+                $('.license-item:not(:first), .business-line-item:not(:first), .product-item:not(:first), .keyword-item:not(:first), .team-item:not(:first)').remove();
+                // Clear first items
+                $('input[name="licenses[]"], input[name="businessLines[]"], input[name="products[]"], input[name="additionalLaws[]"], input[name="keywords[]"], input[name="teams[]"]').val('');
+                // Reset checkboxes
+                $('input[type="checkbox"]').prop('checked', false);
+                // Reset risk thresholds to default values
+                $('#monetaryHighRisk').val('1000000');
+                $('#monetaryMediumRisk').val('500000');
+                $('#monetaryLowRisk').val('100000');
+                $('#timeHighUrgency').val('7');
+                $('#timeMediumUrgency').val('30');
+                $('#timeLowUrgency').val('90');
+            }
+        });
+        
+        // Helper function to add dynamic fields
+        function addDynamicField(containerId, itemClass, inputName, removeClass) {
+            // Special case for teams
+            if (containerId === 'teamsContainer') {
+                const teamHtml = `
+                    <div class="col-md-12 mb-2 team-item">
+                        <div class="card neu-card p-3 mb-2">
+                            <div class="mb-2">
+                                <label class="form-label">Team Name</label>
+                                <input type="text" class="form-control neu-input" name="teamName[]" placeholder="Team Name (e.g., Legal, Compliance, Risk)">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">Functions</label>
+                                <input type="text" class="form-control neu-input" name="teamFunctions[]" placeholder="Team Functions (e.g., Legal Review, Compliance Monitoring)">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Team Head</label>
+                                    <input type="text" class="form-control neu-input" name="teamHead[]" placeholder="Team Head Name">
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Contact</label>
+                                    <input type="text" class="form-control neu-input" name="teamContact[]" placeholder="Email or Phone">
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <button type="button" class="btn neu-btn btn-outline-danger remove-team">
+                                    <i class="fas fa-times me-1"></i>Remove Team
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                $(`#${containerId}`).append(teamHtml);
+                console.log(`Added new team field`);
+                showNotification('Added new team', 'success');
+            } else {
+                const html = `
+                    <div class="col-md-12 mb-2 ${itemClass}">
+                        <div class="input-group">
+                            <input type="text" class="form-control neu-input" name="${inputName}" placeholder="Enter value">
+                            <button type="button" class="btn neu-btn btn-outline-danger ${removeClass}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                $(`#${containerId}`).append(html);
+                console.log(`Added new field to ${containerId}`);
+                showNotification(`Added new ${inputName.replace('[]', '')} field`, 'success');
+            }
+        }
+        
+        // Load company configuration from API
+        function loadCompanyConfig() {
+            $.ajax({
+                url: '/api/get_company_config',
+                type: 'GET',
+                success: function(response) {
+                    if(response.success && response.config) {
+                        const config = response.config;
+                        
+                        // Set basic company info
+                        $('#companyName').val(config.company_name || '');
+                        $('#companyType').val(config.company_type || '');
+                        
+                        // Set licenses
+                        if(config.licenses && config.licenses.length > 0) {
+                            // Clear default empty field
+                            $('#licensesContainer').empty();
+                            config.licenses.forEach(function(license) {
+                                const newItem = $(`<div class="col-md-12 mb-2 license-item">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" name="licenses[]" value="${license}" placeholder="License Type">
+                                        <button type="button" class="btn btn-outline-danger remove-license">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>`);
+                                $('#licensesContainer').append(newItem);
+                            });
+                        }
+                        
+                        // Set risk thresholds
+                        if(config.risk_thresholds) {
+                            if(config.risk_thresholds.monetary) {
+                                $('#monetaryHighRisk').val(config.risk_thresholds.monetary.high || '1000000');
+                                $('#monetaryMediumRisk').val(config.risk_thresholds.monetary.medium || '100000');
+                                $('#monetaryLowRisk').val(config.risk_thresholds.monetary.low || '10000');
+                            }
+                            
+                            if(config.risk_thresholds.time_urgency) {
+                                $('#timeHighUrgency').val(config.risk_thresholds.time_urgency.high || '7');
+                                $('#timeMediumUrgency').val(config.risk_thresholds.time_urgency.medium || '30');
+                                $('#timeLowUrgency').val(config.risk_thresholds.time_urgency.low || '90');
+                            }
+                        }
+                        
+                        // Set business lines
+                        if(config.business_lines && config.business_lines.length > 0) {
+                            // Clear default empty field
+                            $('#businessLinesContainer').empty();
+                            config.business_lines.forEach(function(line) {
+                                const newItem = $(`<div class="col-md-12 mb-2 business-line-item">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" name="businessLines[]" value="${line}" placeholder="Business Line">
+                                        <button type="button" class="btn btn-outline-danger remove-business-line">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>`);
+                                $('#businessLinesContainer').append(newItem);
+                            });
+                        }
+                        
+                        // Set products
+                        if(config.products && config.products.length > 0) {
+                            // Clear default empty field
+                            $('#productsContainer').empty();
+                            config.products.forEach(function(product) {
+                                const newItem = $(`<div class="col-md-12 mb-2 product-item">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" name="products[]" value="${product}" placeholder="Product/Service">
+                                        <button type="button" class="btn btn-outline-danger remove-product">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>`);
+                                $('#productsContainer').append(newItem);
+                            });
+                        }
+                        
+                        // Set laws and regulations
+                        if(config.laws && config.laws.length > 0) {
+                            // First check standard laws checkboxes
+                            const standardLaws = [
+                                'RBI Act', 'SEBI Act', 'IRDAI Act', 
+                                'Payment and Settlement Systems Act', 'NBFC Regulations', 'Digital Lending Guidelines'
+                            ];
+                            
+                            // Clear additional laws container
+                            $('#lawsContainer').empty();
+                            
+                            config.laws.forEach(function(law) {
+                                // Check if it's a standard law
+                                const isStandardLaw = standardLaws.includes(law);
+                                
+                                if(isStandardLaw) {
+                                    // Check the corresponding checkbox
+                                    $(`input[name="laws[]"][value="${law}"]`).prop('checked', true);
+                                } else {
+                                    // Add to additional laws
+                                    const newItem = $(`<div class="col-md-12 mb-2 law-item">
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" name="additionalLaws[]" value="${law}" placeholder="Additional regulation or directive">
+                                            <button type="button" class="btn btn-outline-danger remove-law">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                    </div>`);
+                                    $('#lawsContainer').append(newItem);
+                                }
+                            });
+                        }
+                        
+                        // Set keywords
+                        if(config.keywords && config.keywords.length > 0) {
+                            // Clear default empty field
+                            $('#keywordsContainer').empty();
+                            config.keywords.forEach(function(keyword) {
+                                const newItem = $(`<div class="col-md-12 mb-2 keyword-item">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" name="keywords[]" value="${keyword}" placeholder="Keyword">
+                                        <button type="button" class="btn btn-outline-danger remove-keyword">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>`);
+                                $('#keywordsContainer').append(newItem);
+                            });
+                        }
+                        
+                        // Set teams
+                        if(config.teams && config.teams.length > 0) {
+                            // Clear default empty field
+                            $('#teamsContainer').empty();
+                            config.teams.forEach(function(team) {
+                                const newItem = $(`<div class="col-md-12 mb-2 team-item">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" name="teams[]" value="${team}" placeholder="Team Name">
+                                        <button type="button" class="btn btn-outline-danger remove-team">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>`);
+                                $('#teamsContainer').append(newItem);
+                            });
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error loading company configuration:', error);
+                    showNotification('Failed to load company configuration', 'danger');
+                }
+            });
+        }
+        
+        // Save company configuration to API
+        function saveCompanyConfig() {
+            // Collect form data
+            const config = {
+                company_name: $('#companyName').val(),
+                company_type: $('#companyType').val(),
+                licenses: [],
+                business_lines: [],
+                products: [],
+                laws: [],
+                keywords: [],
+                teams: [],
+                risk_thresholds: {
+                    monetary: {
+                        high: $('#monetaryHighRisk').val(),
+                        medium: $('#monetaryMediumRisk').val(),
+                        low: $('#monetaryLowRisk').val()
+                    },
+                    time_urgency: {
+                        high: $('#timeHighUrgency').val(),
+                        medium: $('#timeMediumUrgency').val(),
+                        low: $('#timeLowUrgency').val()
+                    }
+                }
+            };
+            
+            // Collect licenses
+            $('input[name="licenses[]"]').each(function() {
+                const value = $(this).val().trim();
+                if(value) {
+                    config.licenses.push(value);
+                }
+            });
+            
+            // Collect business lines
+            $('input[name="businessLines[]"]').each(function() {
+                const value = $(this).val().trim();
+                if(value) {
+                    config.business_lines.push(value);
+                }
+            });
+            
+            // Collect products
+            $('input[name="products[]"]').each(function() {
+                const value = $(this).val().trim();
+                if(value) {
+                    config.products.push(value);
+                }
+            });
+            
+            // Collect selected laws/regulations
+            $('input[name="laws[]"]:checked').each(function() {
+                config.laws.push($(this).val());
+            });
+            
+            // Collect additional laws/regulations
+            $('input[name="additionalLaws[]"]').each(function() {
+                const value = $(this).val().trim();
+                if(value) {
+                    config.laws.push(value);
+                }
+            });
+            
+            // Collect keywords
+            $('input[name="keywords[]"]').each(function() {
+                const value = $(this).val().trim();
+                if(value) {
+                    config.keywords.push(value);
+                }
+            });
+            
+            // Collect teams with detailed information
+            const teamNames = $('input[name="teamName[]"]');
+            const teamFunctions = $('input[name="teamFunctions[]"]');
+            const teamHeads = $('input[name="teamHead[]"]');
+            const teamContacts = $('input[name="teamContact[]"]');
+            
+            // Create array for teams with detailed info
+            config.teams = [];
+            config.teamsDetailed = [];
+            
+            // Process each team
+            for (let i = 0; i < teamNames.length; i++) {
+                const name = $(teamNames[i]).val().trim();
+                if (name) {
+                    // Add to simple teams list for backward compatibility
+                    config.teams.push(name);
+                    
+                    // Add detailed team info
+                    const teamData = {
+                        name: name,
+                        functions: $(teamFunctions[i]).val().trim(),
+                        head: $(teamHeads[i]).val().trim(),
+                        contact: $(teamContacts[i]).val().trim()
+                    };
+                    config.teamsDetailed.push(teamData);
+                }
+            }
+            
+            // Debug output
+            console.log('Sending config to API:', config);
+            
+            // Show loading notification
+            showNotification('Saving configuration...', 'info');
+            
+            // Send to API
+            $.ajax({
+                url: '/api/save_company_config',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(config),
+                success: function(response) {
+                    console.log('API response:', response);
+                    if(response.success) {
+                        // Save teams to the database
+                        saveTeams(config.teamsDetailed);
+                        
+                        // Show success notification
+                        showNotification('Company configuration saved successfully!', 'success');
+                        
+                        // Create celebration modal if it doesn't exist yet
+                        if ($('#celebrationModal').length === 0) {
+                            const celebrationModal = $(`
+                                <div class="modal fade" id="celebrationModal" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content neu-card">
+                                            <div class="modal-body text-center py-5">
+                                                <div class="mb-4">
+                                                    <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                                                </div>
+                                                <h3 class="mb-4">Hurray! You're all set!</h3>
+                                                <p class="mb-4">Your company details have been saved successfully. Redirecting you to the dashboard...</p>
+                                                <div class="spinner-border text-primary" role="status">
+                                                    <span class="visually-hidden">Loading...</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `);
+                            
+                            // Append modal to body
+                            $('body').append(celebrationModal);
+                        }
+                        
+                        // Show the modal
+                        try {
+                            const modal = new bootstrap.Modal(document.getElementById('celebrationModal'));
+                            modal.show();
+                        } catch (e) {
+                            console.error('Error showing modal:', e);
+                            // Fallback - redirect without showing modal
+                            setTimeout(function() {
+                                window.location.href = '/dashboard';
+                            }, 2000);
+                        }
+                        
+                        // Trigger confetti effect
+                        const duration = 3000;
+                        const animationEnd = Date.now() + duration;
+                        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+
+                        function randomInRange(min, max) {
+                            return Math.random() * (max - min) + min;
+                        }
+
+                        const interval = setInterval(function() {
+                            const timeLeft = animationEnd - Date.now();
+
+                            if (timeLeft <= 0) {
+                                return clearInterval(interval);
+                            }
+
+                            const particleCount = 50 * (timeLeft / duration);
+                            
+                            // Confetti from both sides
+                            confetti({
+                                ...defaults,
+                                particleCount,
+                                origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+                            });
+                            confetti({
+                                ...defaults,
+                                particleCount,
+                                origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+                            });
+                        }, 250);
+                        
+                        // Redirect to dashboard after 3 seconds
+                        setTimeout(function() {
+                            window.location.href = '/dashboard';
+                        }, 3000);
+                    } else {
+                        showNotification('Failed to save configuration: ' + (response.error || 'Unknown error'), 'danger');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error saving company configuration:', error);
+                    showNotification('Failed to save configuration: ' + error, 'danger');
+                }
+            });
+        }
+        
+        // Function to save teams to the database
+        function saveTeams(teams) {
+            if (!teams || teams.length === 0) return;
+            
+            // Save each team individually
+            teams.forEach(function(team) {
+                $.ajax({
+                    url: '/api/save_team',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(team),
+                    success: function(response) {
+                        console.log('Team saved:', team.name);
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error saving team:', team.name, error);
+                    }
+                });
+            });
+        }
+        
+        // Show notification
+        function showNotification(message, type) {
+            const notification = $(`<div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>`);
+            
+            // Append to top of page
+            $('.container-fluid').prepend(notification);
+            
+            // Auto dismiss after 5 seconds
+            setTimeout(function() {
+                notification.alert('close');
+            }, 5000);
+        }
+    });
+</script>
+{% endblock %}
